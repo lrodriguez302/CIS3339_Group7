@@ -1,3 +1,4 @@
+/* eslint-disable prettier/prettier */
 const { ApiError } = require('../utils/apiErrors');
 const express = require('express');
 const router = express.Router();
@@ -7,8 +8,39 @@ const { requireRole } = require('../auth/authMiddleWare');
 const withOrg = require('../utils/withOrg');
 const mongoose = require('mongoose');
 
-const { events, clients } = require('../models/models');
+const { events, clients, services } = require('../models/models');
+// Validate that event references belong to the authenticated organization
+async function validateEventReferences(data, req) {
+  const references = [
+    { field: 'services', model: services, orgField: 'org' },
+    { field: 'attendees', model: clients, orgField: 'orgs' }
+  ];
 
+  for (const { field, model, orgField } of references) {
+    if (data[field] === undefined) {
+      continue;
+    }
+
+    if (
+      !Array.isArray(data[field]) ||
+      data[field].some(id =>
+        typeof id !== 'string' || !mongoose.isValidObjectId(id)
+      )
+    ) {
+      throw new ApiError(400, `Invalid ${field}`);
+    }
+
+    const ids = [...new Set(data[field].map(id => id.toLowerCase()))];
+
+    const count = await model.countDocuments(
+      withOrg({ _id: { $in: ids } }, req, orgField)
+    );
+
+    if (count !== ids.length) {
+      throw new ApiError(400, `Invalid ${field} for this organization`);
+    }
+  }
+}
 
 // GET all events for the authenticated organization
 router.get('/', authMiddleWare, async (req, res, next) => {
@@ -158,6 +190,7 @@ router.post(
         org: req.user.orgId
       };
 
+      await validateEventReferences(newEvent, req);
       await events.create(newEvent);
 
       res.status(200).send('New event created successfully');
@@ -180,6 +213,8 @@ router.put(
       for (const key of Object.keys(updates)) {
         if (
           key.startsWith('$') ||
+          key.startsWith('services.') ||
+          key.startsWith('attendees.') ||
           key.startsWith('org.') ||
           key === 'orgs' ||
           key.startsWith('orgs.') ||
@@ -190,7 +225,7 @@ router.put(
           return next(new ApiError(400, 'Invalid update field'));
         }
       }
-
+      await validateEventReferences(updates, req);
       const data = await events.findOneAndUpdate(
         withOrg({ _id: req.params.id }, req),
         { $set: updates },
@@ -216,8 +251,8 @@ router.put(
   async (req, res, next) => {
     try {
       if (!mongoose.isValidObjectId(req.query.client) ||
-          !mongoose.isValidObjectId(req.query.client)) {
-            return next(new ApiError (404, 'Client or event not found'));
+          !mongoose.isValidObjectId(req.query.event)) {
+        return next(new ApiError(404, 'Client or event not found'));
       }
       const client = await clients.findOne(
         withOrg({ _id: req.query.client}, req, 'orgs')
