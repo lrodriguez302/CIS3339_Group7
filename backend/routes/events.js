@@ -81,9 +81,20 @@ router.get('/search/', authMiddleWare, async (req, res, next) => {
         };
         break;
 
-      case 'date':
-        dbQuery.date = req.query.eventDate;
+      case 'date': {
+        const day = req.query.eventDate;
+        if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+          return next(new ApiError(400, 'Use a valid date in YYYY-MM-DD format'));
+        }
+        const start = new Date(day + 'T00:00:00.000Z');
+        if (Number.isNaN(start.getTime()) || start.toISOString().slice(0, 10) !== day) {
+          return next(new ApiError(400, 'Use a valid date in YYYY-MM-DD format'));
+        }
+        const end = new Date(start);
+        end.setUTCDate(end.getUTCDate() + 1);
+        dbQuery.date = { $gte: start, $lt: end };
         break;
+      }
 
       default:
         return next(new ApiError(400, 'invalid searchBy'));

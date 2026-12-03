@@ -71,7 +71,7 @@
         <div v-if="isLoading" class="text-center py-8 font-semibold text-gray-600">Loading...</div>
         <div v-else-if="requestError" class="text-center py-8">
           <p class="font-semibold text-red-700">{{ requestError }}</p>
-          <button class="mt-3 bg-red-700 text-white rounded px-4 py-2" @click="loadData">
+          <button class="mt-3 bg-red-700 text-white rounded px-4 py-2" @click="retry">
             Retry
           </button>
         </div>
@@ -86,15 +86,12 @@
 <script setup>
 // Options API to Composition using script setup
 // Import DataTable that is going to be created 
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getClients, searchClients } from '../api/api'
-import { useToast } from 'vue-toastification'
 import DataTable from '../components/DataTable.vue'
-import { useApi } from '../composables/useApi'
+import { useFindList } from '../composables/useFindList'
 
-//Notifications
-const toast = useToast()
 
 // useRouter() replaces this.$router and router.push
 const router = useRouter()
@@ -102,19 +99,15 @@ const router = useRouter()
 
 // each data() becomes ref
 //variable to store all clients and their information for the organization
-const clients = ref([])
 // Parameters for search to occur
 const searchBy = ref('')
 const firstName = ref('')
 const lastName = ref('')
 const phoneNumber =  ref('')
 
-// F2: useApi provides shared loading/error handling for list and search requests
-const { loading: clientLoading, error: clientError, execute: loadClients } = useApi(getClients)
-const { loading: searchLoading, error: searchError, execute: runClientSearch } = useApi(searchClients)
-
-const isLoading = computed(() => clientLoading.value || searchLoading.value)
-const requestError = computed(() => clientError.value || searchError.value)
+const { rows: clients, isLoading, requestError, load, retry } = useFindList(
+  getClients, searchClients
+)
 
 // F3 task: Defining columns for the DataTable.
 const columns = [
@@ -127,61 +120,23 @@ const columns = [
 function openClient(client) {
   router.push( { name: 'clientdetails', params: { id: client._id } })
 }
-// loads all the clients
-    async function loadData() {
-      // Resets all the variables
-      searchBy.value = ''
-      firstName.value = ''
-      lastName.value = ''
-      phoneNumber.value = ''
 
-      // get list of clients
-      try {
-        const response = await loadClients();
-        clients.value = response;
-      } catch (error) {
-        toast.error(error.message)
-      }
-    }
+function loadData() {
+  searchBy.value = ''
+  firstName.value = ''
+  lastName.value = ''
+  phoneNumber.value = ''
+  return load()
+}
 
+function handleSubmitForm() {
+  if (searchBy.value === 'Client Name' && (firstName.value || lastName.value)) {
+    return load({ searchBy: 'name', firstName: firstName.value, lastName: lastName.value })
+  }
+  if (searchBy.value === 'Client Number' && (phoneNumber.value)) {
+    return load({ searchBy: 'number', phoneNumber: phoneNumber.value })
+  }
+}
 
-    // plain async function
-    // method called when user searches for clients
-    async function handleSubmitForm() {
-      // if user searched by client name
-      if (searchBy.value === 'Client Name') {
-        if (firstName.value || lastName.value) {
-          try {
-            const query = {
-              searchBy: 'name',
-              firstName: firstName.value,
-              lastName: lastName.value,
-            }
-            const response = await runClientSearch(query)
-            clients.value = response;
-          } catch (error) {
-            toast.error(error.message)
-          }
-        }
-        // if user searches by client phone number
-      } else if (searchBy.value === 'Client Number') {
-        if (phoneNumber.value) {
-          try {
-            const query = {
-              searchBy: 'number',
-              phoneNumber: phoneNumber.value
-            }
-            const response = await runClientSearch(query)
-            clients.value = response;
-          } catch (error) {
-            toast.error(error.message)
-          }
-        }
-      }
-    }
-
-// component is mounted, load the data
-onMounted(() => {
-  loadData()
-})
+onMounted(loadData)
 </script>

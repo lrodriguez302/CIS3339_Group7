@@ -64,7 +64,7 @@
         <div v-if="isLoading" class="text-center py-8 font-semibold text-gray-600">Loading...</div>
         <div v-else-if="requestError" class="text-center py-8">
           <p class="font-semibold text-red-700">{{ requestError }}</p>
-          <button class="mt-3 bg-red-700 text-white rounded px-4 py-2" @click="loadData">
+          <button class="mt-3 bg-red-700 text-white rounded px-4 py-2" @click="retry">
             Retry
           </button>
         </div>
@@ -77,33 +77,26 @@
 
 // Options to Composition API using script setup
 <script setup>
-import { ref, computed, onMounted} from 'vue'
+import { ref, onMounted} from 'vue'
 import { useRouter } from 'vue-router'
 import { getServices, searchServices } from '../api/api'
-import { useToast } from 'vue-toastification'
 import DataTable from '../components/DataTable.vue'
-import { useApi } from '../composables/useApi'
+import { useFindList } from '../composables/useFindList'
 
-//Notifications
-const toast = useToast()
 
 // useRouter() replaces global $router
 const router = useRouter()
 
 //each data() becomes ref
 //variable to hold the services for the organization
-const services = ref([])
 // Parameters for search to occur
 const searchBy = ref(null)
 const name =  ref(null)
 const description = ref(null)
 
-// F2: useApi provides shared loading/error handling for list and search requests
-const { loading: serviceLoading, error: serviceError, execute: loadServices } = useApi(getServices)
-const { loading: searchLoading, error: searchError, execute: runServiceSearch } = useApi(searchServices)
-
-const isLoading = computed(() => serviceLoading.value || searchLoading.value)
-const requestError = computed(() => serviceError.value || searchError.value)
+const { rows: services, isLoading, requestError, load, retry } = useFindList(
+  getServices, searchServices
+)
 
 // Defining service columns for the DataTable
 const columns = [
@@ -116,61 +109,21 @@ function openService(service) {
   router.push( {name: 'servicedetails', params: { id: service._id} } )
 }
 
+function loadData() {
+  searchBy.value = ''
+  name.value = ''
+  description.value = ''
+  return load()
+}
 
-    // async function is a plain async function
-    // method called when component is mounted
-    async function loadData() {
-      // Resets all the variables
-      searchBy.value = ''
-      name.value = ''
-      description.value = ''
+function handleSubmitForm() {
+  if (searchBy.value === 'Service Name' && (name.value)) {
+    return load({ searchBy: 'name', name: name.value })
+  }
+  if (searchBy.value === 'Service Description' && (description.value)) {
+    return load({ searchBy: 'description', description: description.value })
+  }
+}
 
-      // get list of services
-      try {
-        const response = await loadServices();
-        services.value = response;
-      } catch (error) {
-        toast.error(error.message)
-      }
-    }
-
-    // async function is a plain async function
-    // method called when user searches for a service
-    async function handleSubmitForm() {
-      // if user searches by service name
-      if (searchBy.value === 'Service Name') {
-        if (name.value) {
-          try {
-            const query = {
-              searchBy: 'name',
-              name: name.value
-            }
-            const response = await runServiceSearch(query)
-            services.value = response;
-          } catch (error) {
-            toast.error(error.message)
-          }
-        }
-        // if user searches by service description
-      } else if (searchBy.value === 'Service Description') {
-        if (description.value) {
-          try {
-            const query = {
-              searchBy: 'description',
-              description: description.value
-            }
-            const response = await runServiceSearch(query)
-            services.value = response;
-          } catch (error) {
-            toast.error(error.message)
-          }
-        }
-      }
-    }
- 
-    
-// when component is mounted, load the data
-onMounted(() => {
-  loadData()
-})
+onMounted(loadData)
 </script>
