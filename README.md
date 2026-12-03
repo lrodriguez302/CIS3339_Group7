@@ -8,7 +8,21 @@ The current iteration is based on development done by:
 
 ## Requirements
 
-This project uses NodeJS, VUEJS and MongoDB.
+The local grading setup was tested with Node.js 24.22.3, npm, and MongoDB Community Server 7.0.16.
+Start MongoDB before initializing the database. Both grading environment files are included in the repository.
+
+| File | Variable | Purpose |
+| --- | --- | --- |
+| `backend/.env` | `MONGO_URL` | MongoDB connection URI and database name for the course project. |
+| `backend/.env` | `ORG_ID` | MongoDB ObjectId for the organization used at initialization and default login. |
+| `backend/.env` | `PORT` | Port on which the Express API listens (3000 for local grading). |
+| `backend/.env` | `JWT_SECRET` | Course-only key used to sign and verify login tokens. |
+| `backend/.env` | `CORS_ORIGIN` | Frontend origin allowed to call the API from a browser. |
+| `backend/.env` | `SEED_EDITOR_USERNAME`, `SEED_EDITOR_PASSWORD` | Document the fixed editor demo credentials, `admin/admin`. |
+| `backend/.env` | `SEED_VIEWER_USERNAME`, `SEED_VIEWER_PASSWORD` | Document the fixed viewer demo credentials, `user/user`. |
+| `frontend/.env` | `VITE_ROOT_API` | API base URL embedded in the frontend at build time. |
+
+The initializer sets the two required demo logins directly. Changing the documented seed credentials alone does not change them.
 
 ## Backend Node Application
 ```
