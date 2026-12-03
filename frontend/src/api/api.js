@@ -216,12 +216,8 @@ export const deregisterAttendee = async (eventId, clientId) => {
 
 // API call to DELETE event by ID
 export const deleteEvent = async (id) => {
-  try {
-    const response = await apiClient.delete(`/events/${id}`);
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.delete(`/events/${id}`);
+  return response.data;
 };
 
 // API call to get events for last two month for dashboard
@@ -245,147 +241,99 @@ export const getClients = async () => {
 
 // API call to GET single client by ID
 export const getClientById = async (id) => {
-  try {
-    const response = await apiClient.get(`/clients/id/${id}`);
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.get(`/clients/id/${id}`);
+  return response.data;
 };
 
 // API call to GET entries based on search query
 export const searchClients = async (query) => {
-  try {
-    let params = {};
-    if (query.searchBy === "name") {
-      params.searchBy = query.searchBy;
-      params.firstName = query.firstName || "";
-      params.lastName = query.lastName || "";
-    } else if (query.searchBy === "number") {
-      params.searchBy = query.searchBy;
-      params.phoneNumber = query.phoneNumber || "";
-    }
-    const response = await apiClient.get("/clients/search", {
-      params: params,
-    });
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
+  let params = {};
+  if (query.searchBy === "name") {
+    params.searchBy = query.searchBy;
+    params.firstName = query.firstName || "";
+    params.lastName = query.lastName || "";
+  } else if (query.searchBy === "number") {
+    params.searchBy = query.searchBy;
+    params.phoneNumber = query.phoneNumber || "";
   }
+  const response = await apiClient.get("/clients/search", {
+    params: params,
+  });
+  return response.data;
 };
 
 // API call to POST new client
 export const createClient = async (newClient) => {
-  try {
-    const response = await apiClient.post("/clients", newClient);
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.post("/clients", newClient);
+  return response.data;
 };
 
 // API call to PUT update client
 export const updateClient = async (id, updatedClient) => {
-  try {
-    const response = await apiClient.put(
-      `/clients/update/${id}`,
-      updatedClient
-    );
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.put(
+    `/clients/update/${id}`,
+    updatedClient
+  );
+  return response.data;
 };
 
 // API call to delete client
 export const deleteClientbyId = async (id) => {
-  try {
-    const response = await apiClient.delete(`/clients/${id}`);
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.delete(`/clients/${id}`);
+  return response.data;
 };
 
 // API call to get events for dashboard
 export const getClientsByZipCode = async () => {
-  try {
-    const response = await apiClient.get("/clients/byzip");
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.get("/clients/byzip");
+  return response.data;
 };
 
 // API calls related to services
 // API call to get all services for org
 export const getServices = async () => {
-  try {
-    const response = await apiClient.get("/services/");
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.get("/services/");
+  return response.data;
 };
 
 // API call to GET single service by ID
 export const getServiceById = async (id) => {
-  try {
-    const response = await apiClient.get(`/services/id/${id}`);
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.get(`/services/id/${id}`);
+  return response.data;
 };
 
 // API call to GET services based on search query
 export const searchServices = async (query) => {
-  try {
-    let params = {};
-    params.searchBy = query.searchBy;
-    if (query.searchBy === "name") {
-      params.name = query.name || "";
-    } else if (query.searchBy === "description") {
-      params.description = query.description;
-    }
-    const response = await apiClient.get("/services/search", {
-      params: params,
-    });
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
+  let params = {};
+  params.searchBy = query.searchBy;
+  if (query.searchBy === "name") {
+    params.name = query.name || "";
+  } else if (query.searchBy === "description") {
+    params.description = query.description;
   }
+  const response = await apiClient.get("/services/search", {
+    params: params,
+  });
+  return response.data;
 };
 
 // API call to POST new service
 export const createService = async (newService) => {
-  try {
-    const response = await apiClient.post("/services", newService);
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.post("/services", newService);
+  return response.data;
 };
 
 // API call to PUT update service
 export const updateService = async (id, updatedService) => {
-  try {
-    const response = await apiClient.put(
-      `/services/update/${id}`,
-      updatedService
-    );
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.put(
+    `/services/update/${id}`,
+    updatedService
+  );
+  return response.data;
 };
 
 // API call to DELETE service by ID
 export const deleteService = async (id) => {
-  try {
-    const response = await apiClient.delete(`/services/${id}`);
-    return response.data;
-  } catch (error) {
-    throw error.response.data;
-  }
+  const response = await apiClient.delete(`/services/${id}`);
+  return response.data;
 };
