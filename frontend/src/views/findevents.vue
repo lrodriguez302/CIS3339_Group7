@@ -62,7 +62,7 @@
         <div v-if="isLoading" class="text-center py-8 font-semibold text-gray-600">Loading...</div>
         <div v-else-if="requestError" class="text-center py-8">
           <p class="font-semibold text-red-700">{{ requestError }}</p>
-          <button class="mt-3 bg-red-700 text-white rounded px-4 py-2" @click="loadData">
+          <button class="mt-3 bg-red-700 text-white rounded px-4 py-2" @click="retry">
             Retry
           </button>
         </div>
@@ -76,12 +76,11 @@
 
 <!--Options API to Composition API using script -->
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getEvents, searchEvents } from '../api/api'
-import { useToast } from 'vue-toastification'
 import DataTable from '../components/DataTable.vue'
-import { useApi } from '../composables/useApi'
+import { useFindList } from '../composables/useFindList'
 
 
 // Formats an ISO date (e.g. "2026-03-15T00:00:00.000Z") as MM/DD/YYYY
@@ -94,8 +93,6 @@ function formatDate(date) {
 }
 
  
-//Notifications
-const toast = useToast()
 
 // useRouter() replaces the global router
 const router = useRouter()
@@ -104,18 +101,14 @@ const router = useRouter()
 // each data() becomes ref
 
 //variable to hold all events for the organization
-const events = ref([])
 // Parameters for search to occur
 const searchBy = ref(null)
 const name = ref(null)
 const eventDate = ref(null)
 
-// F2: useApi provides shared loading/error handling for list and search requests
-const { loading: eventLoading, error: eventError, execute: loadEvents } = useApi(getEvents)
-const { loading: searchLoading, error: searchError, execute: runEventSearch } = useApi(searchEvents)
-
-const isLoading = computed(() => eventLoading.value || searchLoading.value)
-const requestError = computed(() => eventError.value || searchError.value)
+const { rows: events, isLoading, requestError, load, retry } = useFindList(
+  getEvents, searchEvents
+)
 
 // Deletion of hoverId, will be used in DataTable.vue
 
@@ -132,66 +125,21 @@ function openEvent(event) {
   router.push ({ name: 'eventdetails', params: {id: event._id} })
 }
 
+function loadData() {
+  searchBy.value = ''
+  name.value = ''
+  eventDate.value = ''
+  return load()
+}
 
+function handleSubmitForm() {
+  if (searchBy.value === 'Event Name' && (name.value)) {
+    return load({ searchBy: 'name', name: name.value })
+  }
+  if (searchBy.value === 'Event Date' && (eventDate.value)) {
+    return load({ searchBy: 'date', eventDate: eventDate.value })
+  }
+}
 
-
-    // method turns in a plain async function
-    // method called when component is mounted
-    async function loadData() {
-      // Resets variables used for search
-      searchBy.value = null
-      name.value = null
-      eventDate.value = null
-
-      // get list of events
-      try {
-        const response = await loadEvents(); 
-        events.value = response;
-      } catch (error) {
-        toast.error(error.message)
-      }
-    }
-
-
-    // method turns in a plain async function
-    // method called when user searches for an event
-    async function handleSubmitForm() {
-      // if user searches by event name
-      if (searchBy.value === 'Event Name') {
-        if (name.value) {
-          try {
-            const query = {
-              searchBy: 'name',
-              name: name.value
-            };
-            const response = await runEventSearch(query);
-            events.value = response;
-          } catch (error) {
-            toast.error(error.message)
-          }
-        }
-        // if user searches by event date
-      } else if (searchBy.value === 'Event Date') {
-        if (eventDate.value) {
-          try {
-            const selectedDate = new Date(eventDate.value);
-            const formattedDate = selectedDate.toISOString().substring(0, 10);
-            const query = {
-              searchBy: 'date',
-              eventDate: formattedDate
-            };
-            const response = await runEventSearch(query);
-            events.value = response;
-          } catch (error) {
-            toast.error(error.message)
-          }
-        }
-      }
-    }
-
-// when component is mounted, load data
-onMounted(() => {
-  loadData()
-})
-
+onMounted(loadData)
 </script>
